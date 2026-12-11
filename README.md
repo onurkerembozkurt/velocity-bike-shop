@@ -16,7 +16,7 @@ file transfer, synchronous RPC and finally asynchronous messaging with **Apache 
 | 0 | Mini-ERP (SAP CAP), locally with `cds watch` and on SAP BTP | [`webshop/docs/Lab0-Guide-MiniERP-SAP-BTP.pdf`](webshop/docs/Lab0-Guide-MiniERP-SAP-BTP.pdf) |
 | 1 | Simple web shop (React + Express + SQLite), products from the ERP over REST/OData | [`webshop/`](webshop/), [`webshop/README.md`](webshop/README.md) |
 | 2 | File transfer: ERP CSV export → shop inbox; supplier portal + FTP | [`webshop/README.md`](webshop/README.md#lab-2-transferring-product-information-with-files) |
-| 3 | RPC: checkout creates the order synchronously in the ERP (OData deep insert, bound actions) | [`webshop/server/src/services/erpOrders.js`](webshop/server/src/services/erpOrders.js) |
+| 3 | RPC: live stock from the ERP, checkout creates the order synchronously in the ERP, timeouts and safe retries | [`webshop/server/src/services/erpOrders.js`](webshop/server/src/services/erpOrders.js); Manu's full Lab 3 implementation and guide: [manushetgar/velocity-webshop › lab-3-implementation](https://github.com/manushetgar/velocity-webshop/blob/lab-3-implementation/docs/lab-3-rpc.md) |
 | 4 | Apache Karavan + RabbitMQ with Docker Compose, first routes | [`karavan/kit/`](karavan/kit/), [`karavan/kit/LAB4-GUIDE.md`](karavan/kit/LAB4-GUIDE.md) |
 | 5 | Karavan ↔ ERP: REST endpoint and RabbitMQ trigger for the ERP products service | [`karavan/projects/erp-integration/`](karavan/projects/erp-integration/) |
 | 6 | Orders from the shop to the ERP through RabbitMQ + Karavan, replies with correlation, DLQ | [`webshop/server/src/services/messaging.js`](webshop/server/src/services/messaging.js), [`erp-orders.camel.yaml`](karavan/projects/erp-integration/erp-orders.camel.yaml) |
