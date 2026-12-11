@@ -1,0 +1,26 @@
+SCENARIO A6 - The ERP is not reachable
+======================================
+Lab 2 requirement 3: failed transfers. No file is needed.
+
+STEPS (with the local Mini-ERP)
+  1. Admin > SAP connectors > Local SAP > "Use this ERP"
+  2. Admin > File transfer > "File transfer" (top right)
+  3. Stop the ERP: close window 1 of start-local.cmd (cds watch)
+     - or - Admin > SAP connectors > Local SAP > Edit >
+     URL http://localhost:4999 > Save
+  4. Admin > File transfer > "Export from ERP now"
+
+EXPECTED
+  - Red message: ERP not reachable (ECONNREFUSED)
+  - History: ONE line "ERP export ... failed". The export job tries
+    again every 60 s; while the ERP stays down that line only gets a
+    new time, so the History is not flooded.
+  - The shop keeps the last imported products and keeps selling.
+
+BACK TO NORMAL
+  5. Start the ERP again (or set the URL back to
+     http://localhost:4004) -> the next export works again.
+     The local Mini-ERP keeps its data in memory: after a restart it
+     has its demo data again.
+  6. Admin > File transfer > "API (live)"
+  7. Admin > SAP connectors > SAP BTP > "Use this ERP"

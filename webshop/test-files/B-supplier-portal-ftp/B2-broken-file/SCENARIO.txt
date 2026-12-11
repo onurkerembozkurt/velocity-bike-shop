@@ -1,0 +1,18 @@
+SCENARIO B2 - Broken supplier files are rejected
+================================================
+Lab 2 requirement 3 for the supplier channel: invalid formats and
+cut-off files.
+
+WHERE
+  http://localhost:3200 > log in as celticparts > upload each file
+
+EXPECTED
+  err-04-broken.xml
+     An XML file that was cut off during the transfer.
+     -> rejected: the file cannot be read: <Article> is not closed
+        (file cut off?)
+  err-05-html-page.csv
+     A "session expired" web page saved instead of the data.
+     -> rejected: an HTML page, no product data
+
+  "nothing was changed" - neither in the ERP nor in the shop.

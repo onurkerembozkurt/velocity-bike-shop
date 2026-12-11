@@ -1,0 +1,25 @@
+SCENARIO B3 - Invalid supplier data is rejected
+===============================================
+Lab 2 requirement 3 for the supplier channel: missing fields and
+invalid values. Every problem is reported with its line.
+
+WHERE
+  http://localhost:3200 > log in as shown > upload the file
+
+FILE                          LOG IN AS     EXPECTED
+err-01-wrong-currency.csv     celticparts   rejected: price in USD,
+                                            only EUR is accepted
+err-02-no-product-id.xlsx     celticparts   rejected: no column for
+                                            the product ID
+err-03-bad-values.json        celticparts   rejected: price "seven
+                                            hundred", stock -3,
+                                            stock 5000 above the ERP
+                                            limit of 1000
+err-06-broken-bikeparts.csv   bikeparts     rejected: empty product
+                                            ID, price "sechs Euro",
+                                            stock 1500 above the
+                                            limit, HLMT0100 twice
+
+  All or nothing: one bad line rejects the whole file, nothing is
+  written into the ERP. The supplier gets the list of problems in
+  the acknowledgement (portal and FTP /outbox).

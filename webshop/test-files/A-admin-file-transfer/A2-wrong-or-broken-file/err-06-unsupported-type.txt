@@ -1,0 +1,2 @@
+productID,name,price
+DXTR1000,MTB,1200.00 EUR

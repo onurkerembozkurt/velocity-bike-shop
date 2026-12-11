@@ -1,0 +1,36 @@
+SCENARIO B1 - Supplier files in every format are accepted
+=========================================================
+Extension: suppliers deliver new products, prices and stock in their
+own format. The file is translated into one standard product record,
+written into the SAP ERP first, and the shop takes it from the ERP.
+
+WHERE
+  http://localhost:3200 (SupplyLink) > click a demo supplier > Log in
+  (password of every demo supplier: supplier123)
+  Upload: drop the file on "Drop your file here or click to choose"
+
+FILE                          LOG IN AS     FORMAT
+ok-bikeparts.csv              bikeparts     German CSV: ";" and 12,90
+ok-globalcycle.json           globalcycle   JSON, products in data.items
+ok-nordicgear.xml             nordicgear    XML with attributes
+ok-celticparts.xlsx           celticparts   Excel, own column names
+ok-celticparts-tab.txt        celticparts   tab-separated text,
+                                            Windows-1252 (umlauts)
+ok-celticparts-lines.ndjson   celticparts   JSON lines, one product
+                                            per line
+
+EXPECTED
+  -> "applied" (green) with the list of changes, e.g.
+     "CITY1000: price 779 -> 769, stock 15 -> 14"
+  - The delivery is listed in "Your deliveries" with an
+    acknowledgement (also in Admin > Suppliers).
+  - The products appear in the shop (at once when the active
+    connector runs in "API (live)", otherwise with the next sync).
+  - Which ERP is written: Admin > Suppliers > "Write supplier data
+    to" > Active connector / Local / Cloud / Both.
+
+NOTE
+  These files really change the ERP. bikeparts, globalcycle and
+  nordicgear add new products. The tab and ndjson files change City
+  Bike, Water Bottle and Cycling Shoes - upload ok-celticparts.xlsx
+  afterwards to set the original values again.

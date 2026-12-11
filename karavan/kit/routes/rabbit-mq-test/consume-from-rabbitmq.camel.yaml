@@ -1,0 +1,18 @@
+- route:
+    id: consume-mq-messages
+    nodePrefixId: route-d11
+    from:
+      id: consume-messages-from-mq
+      description: Consume Messages from RabbitMQ
+      uri: kamelet:spring-rabbitmq-source
+      parameters:
+        host: rabbitmq
+        port: 5672
+        exchangeName: default
+        queues: test-queue
+        username: "{{env:MQ_USER}}"
+        password: "{{env:MQ_PASSWORD}}"
+      steps:
+        - log:
+            id: mq-consume-logger
+            message: "Consumed message from RabbitMQ: ${body}"

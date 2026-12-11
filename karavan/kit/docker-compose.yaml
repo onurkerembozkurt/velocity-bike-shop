@@ -1,0 +1,94 @@
+name: karavan
+
+services:
+  karavan:
+    container_name: karavan
+    image: ghcr.io/apache/camel-karavan:4.22.2
+    ports:
+      - "8080:8080"
+    environment:
+      - KARAVAN_AUTH=basic
+      # Credentials for Karavan (default: admin, K@r@v@n422)
+      # Git-Repo to store Karavan projects
+      - KARAVAN_GIT_REPOSITORY=${KARAVAN_GIT_REPOSITORY}
+      - KARAVAN_GIT_USERNAME=${KARAVAN_GIT_USERNAME}
+      - KARAVAN_GIT_PASSWORD=${KARAVAN_GIT_PASSWORD}
+      - KARAVAN_GIT_BRANCH=main
+      - KARAVAN_CONTAINER_IMAGE_REGISTRY=registry:5000
+      - KARAVAN_CONTAINER_IMAGE_REGISTRY_USERNAME=
+      - KARAVAN_CONTAINER_IMAGE_REGISTRY_PASSWORD=
+      - KARAVAN_CONTAINER_IMAGE_GROUP=karavan
+      - KARAVAN_DOCKER_NETWORK=karavan
+      - KARAVAN_DEVMODE_IMAGE=ghcr.io/apache/camel-karavan-devmode:4.22.2
+      # PostgreSQL Database configuration (Required for Karavan 4.22.2)
+      - QUARKUS_DATASOURCE_JDBC_URL=jdbc:postgresql://postgres:5432/karavan
+      - QUARKUS_DATASOURCE_USERNAME=karavan
+      - QUARKUS_DATASOURCE_PASSWORD=karavan
+      # Credentials for the Mini-ERP system
+      - ERP_USER=${ERP_USER}
+      - ERP_PASSWORD=${ERP_PASSWORD}
+      # Credentials for RabbitMQ (default: admin/admin)
+      - MQ_USER=${MQ_USER:-admin}
+      - MQ_PASSWORD=${MQ_PASSWORD:-admin}
+    volumes:
+      - "/var/run/docker.sock:/var/run/docker.sock"
+    labels:
+      - "org.apache.camel.karavan/type=internal"
+    networks:
+      - karavan
+    depends_on:
+      postgres:
+        condition: service_healthy
+      registry:
+        condition: service_started
+      rabbitmq:
+        condition: service_started
+
+  postgres:
+    container_name: postgres
+    image: postgres:17-alpine
+    restart: always
+    environment:
+      - POSTGRES_DB=karavan
+      - POSTGRES_USER=karavan
+      - POSTGRES_PASSWORD=karavan
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U karavan -d karavan"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    labels:
+      - "org.apache.camel.karavan/type=internal"
+    networks:
+      - karavan
+
+  registry:
+    container_name: registry
+    image: registry:3
+    restart: always
+    ports:
+      - "5555:5000"
+    labels:
+      - "org.apache.camel.karavan/type=internal"
+    networks:
+      - karavan
+
+  rabbitmq:
+    container_name: rabbitmq
+    image: rabbitmq:4-management
+    restart: always
+    ports:
+      - "5672:5672" # AMQP
+      - "15672:15672" # Management UI
+    environment:
+      # Credentials for RabbitMQ (default: admin/admin)
+      - RABBITMQ_DEFAULT_USER=${RABBITMQ_DEFAULT_USER:-admin}
+      - RABBITMQ_DEFAULT_PASS=${RABBITMQ_DEFAULT_PASSWORD:-admin}
+    labels:
+      - "org.apache.camel.karavan/type=internal"
+    networks:
+      - karavan
+
+networks:
+  karavan:
+    name: karavan

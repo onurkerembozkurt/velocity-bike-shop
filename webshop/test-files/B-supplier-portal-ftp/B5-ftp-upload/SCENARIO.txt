@@ -1,0 +1,85 @@
+SCENARIO B5 - Delivery by FTP (supplier systems)
+================================================
+Supplier systems deliver without a browser: the shop's FTP server,
+port 2121, passive mode. Every supplier only sees its own folder:
+/inbox for uploads, /outbox for acknowledgements.
+
+QUICK WAY
+  Double-click ftp-demo.cmd in this folder (uses curl.exe). It runs
+  the five steps below one after the other and waits for a key press
+  after each.
+  ftp-classic.cmd does the same with the classic Windows "ftp"
+  command (active mode): upload, list /outbox, show the
+  acknowledgement.
+
+STEPS (Command Prompt in this folder; curl is part of Windows 10/11)
+  1. Upload a file
+     curl.exe -T ok-bikeparts.csv ftp://bikeparts:supplier123@localhost:2121/inbox/
+       -T <file>   upload ("transfer") this file; without -T curl
+                   downloads or lists instead
+       /inbox/     target folder; the "/" at the end keeps the
+                   original file name. The shop processes the file
+                   right away (wait 2-3 seconds before step 2).
+
+  2. List the acknowledgements
+     curl.exe ftp://bikeparts:supplier123@localhost:2121/outbox/
+       A URL ending with "/" lists the folder: one .ack.txt or
+       .error.txt per delivered file.
+
+  3. Read the acknowledgement
+     curl.exe ftp://bikeparts:supplier123@localhost:2121/outbox/ok-bikeparts.csv.ack.txt
+       A URL ending with a file name downloads it; without -o curl
+       prints it in the window.
+
+  4. A broken file (taken from scenario B3)
+     curl.exe -T ..\B3-invalid-data\err-06-broken-bikeparts.csv ftp://bikeparts:supplier123@localhost:2121/inbox/
+       ..\B3-invalid-data\ = the folder next to this one
+     curl.exe ftp://bikeparts:supplier123@localhost:2121/outbox/err-06-broken-bikeparts.csv.error.txt
+       A rejected file gets <file>.error.txt instead of .ack.txt.
+
+  5. Upload outside /inbox (not allowed)
+     curl.exe -T ok-bikeparts.csv ftp://bikeparts:supplier123@localhost:2121/
+       Target is the root folder "/" - the server refuses it.
+
+THE PARTS OF THE ADDRESS
+  ftp://bikeparts:supplier123@localhost:2121/inbox/
+  ftp://         protocol FTP
+  bikeparts      user name = the supplier's portal login
+  :supplier123   password (demo password of every demo supplier)
+  @localhost     the computer that runs the shop
+  :2121          port of our FTP server (setting FTP_PORT)
+  /inbox/        folder inside the supplier's own area
+
+  Why curl.exe and not curl: in PowerShell "curl" is a different
+  command (Invoke-WebRequest); curl.exe is always the real curl.
+  curl uses passive mode by default (EPSV / PASV). The Windows "ftp"
+  command uses active mode (PORT) - our server supports both, but in
+  active mode it only connects back to the client's own address.
+
+THE CLASSIC WINDOWS "ftp" COMMAND BY HAND
+  ftp                                (starts the ftp prompt)
+  open 127.0.0.1 2121                (connect; asks for user and
+                                      password: bikeparts / supplier123)
+  cd /inbox
+  put ok-bikeparts.csv               (run ftp in this folder)
+  cd /outbox
+  ls
+  get ok-bikeparts.csv.ack.txt       (downloads it into this folder)
+  bye
+
+EXPECTED
+  1. no error message = received (curl may show a small progress
+     table); the delivery appears in the portal (channel FTP) and
+     in Admin > Suppliers > Deliveries
+  3. "Result: APPLIED", the mapping that was used and the products
+  4. "Result: REJECTED - nothing was changed" and every problem
+     with its line
+  5. "curl: (25) Failed FTP upload: 553" - uploads are only allowed
+     in /inbox
+
+GOOD TO KNOW
+  - The FTP server writes an incoming file under a hidden .part name
+    and makes it visible only when the upload has ended, so a file
+    that is still arriving is never processed.
+  - Plain FTP sends the password unencrypted: only for the local
+    demo; in production SFTP or FTPS.

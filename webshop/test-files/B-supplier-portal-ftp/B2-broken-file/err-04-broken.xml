@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Articles>
+  <Article id="CITY1000">
+    <Name>City Bike</Name>
+    <Price currency="EUR">779.00</Price>
+  <!-- the transfer stopped here -->

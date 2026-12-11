@@ -1,0 +1,30 @@
+- route:
+    id: erp-products-mq
+    description: Trigger ERP products via RabbitMQ
+    from:
+      id: consume-erp-products-request
+      uri: kamelet:spring-rabbitmq-source
+      parameters:
+        host: rabbitmq
+        port: 5672
+        username: "{{env:MQ_USER}}"
+        password: "{{env:MQ_PASSWORD}}"
+        exchangeName: default
+        queues: erp-products-request
+      steps:
+        - log:
+            id: log-mq-request
+            message: "Received products request from MQ: ${body}"
+        - to:
+            id: call-erp-products-route
+            uri: direct:erp-products-route
+        - to:
+            id: send-erp-products-response
+            uri: kamelet:spring-rabbitmq-sink
+            parameters:
+              host: rabbitmq
+              port: 5672
+              username: "{{env:MQ_USER}}"
+              password: "{{env:MQ_PASSWORD}}"
+              exchangeName: default
+              routingKey: erp-products-response

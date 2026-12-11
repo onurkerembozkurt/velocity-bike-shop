@@ -1,0 +1,25 @@
+SCENARIO A2 - Wrong or broken files are rejected
+================================================
+Lab 2 requirement 3: invalid formats.
+
+WHERE
+  Admin > File transfer, "File transfer" switched on
+
+STEPS
+  Click "Upload file..." and choose each file below.
+  (For the .txt file choose "All files" in the file dialog.)
+
+EXPECTED
+  err-05-html-error-page.csv
+     A "502 Bad Gateway" web page saved as .csv - a typical failed
+     download.
+     -> rejected: the file contains HTML instead of CSV
+  err-06-unsupported-type.txt
+     -> refused at once: only .csv or .xlsx files can be uploaded
+  err-07-damaged.xlsx
+     An Excel file that was cut off during the transfer.
+     -> rejected: not a valid .xlsx file (no ZIP archive)
+
+  Nothing changes in the shop (all or nothing). The rejected file is
+  moved to server\transfer\error with a <file>.error.txt report; the
+  History shows the reason ("Download error report").

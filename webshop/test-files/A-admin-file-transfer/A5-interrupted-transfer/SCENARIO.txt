@@ -1,0 +1,33 @@
+SCENARIO A5 - An interrupted transfer is never imported
+=======================================================
+Lab 2 requirement 3: failed transfers.
+
+HOW IT WORKS
+  Every writer (the ERP export job, the upload) writes the file
+  under a temporary name ending in .part and renames it only when it
+  is complete. The shop ignores .part files, so it never reads a
+  half-written file. If the transfer stops, the .part file just
+  stays where it is.
+
+STEPS
+  1. Copy products_upload_20261104T093000Z.csv.part into
+     server\transfer\inbox
+  2. Wait 10 seconds -> nothing happens: the file is not imported
+     and not listed in the inbox of Admin > File transfer
+  3. "Finish" the transfer: open the file in Notepad. The last line
+     stops at "...,2". Type 0 after it (stock 20), press Enter and
+     add these two lines, then save:
+        GRVL1000,Gravel,,2300.00 EUR,12
+        HLMT1000,Helmet,MIPS helmet size M,79.90 EUR,40
+  4. Rename it to products_upload_<UTC time now>.csv,
+     e.g. products_upload_20261104T101500Z.csv
+     (UTC = German time minus 1 hour in winter, 2 in summer;
+     turn on "File name extensions" in Explorer to see .part)
+  5. Within 10 seconds -> imported
+
+ALSO SAFE
+  - A cut-off file that arrives under its final name is rejected by
+    the checks (err-07-damaged.xlsx in A2, err-04-broken.xml in B2).
+  - If the shop stops in the middle of an import, nothing is half
+    done: each file is imported in ONE database transaction. The
+    file stays in the inbox and is imported on the next run.

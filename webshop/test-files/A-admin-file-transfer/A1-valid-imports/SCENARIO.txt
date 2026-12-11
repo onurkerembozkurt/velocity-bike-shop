@@ -1,0 +1,41 @@
+SCENARIO A1 - Valid product files are imported
+==============================================
+Lab 2 requirements 1 and 2: the ERP exports its product list as a
+file, the shop imports it - new products, prices and stock.
+
+WHERE
+  http://localhost:5173 > Log in > demo account "Administrator"
+  > Admin > File transfer
+
+STEPS
+  1. Click "File transfer" (top right). The ERP export runs at once:
+     the History shows "ERP export ... written" and
+     "Shop import ... imported" (file products_<erp>_<time>.csv).
+  2. Click "Upload file..." and choose ok-01-erp-export.csv
+  3. Open the Shop page: MTB, Gravel and the new Helmet
+  4. Repeat step 2 with ok-02-fiori-export.xlsx and
+     ok-03-semicolon-decimal-comma.csv
+
+EXPECTED
+  ok-01-erp-export.csv
+     Same format as the ERP's own CSV export (values not quoted).
+     -> imported: MTB price 1149.00, Gravel stock 12, new product
+        Helmet. Remark "repaired": one description contains a comma
+        that the ERP does not quote - the line is repaired.
+  ok-02-fiori-export.xlsx
+     Layout of the Fiori "Export to Spreadsheet" button.
+     -> imported: MTB 1199.00 / stock 22, Gravel 2250.00,
+        Helmet, new product Folding lock
+  ok-03-semicolon-decimal-comma.csv
+     ";" as separator and "1199,00 EUR" (German Excel).
+     -> imported: MTB 1199.00 / stock 20, Gravel 2250.00
+
+  Every run is listed in the History; the file is moved to
+  server\transfer\processed.
+
+GOOD TO KNOW
+  - A file is always the COMPLETE product list: products that are
+    missing in it disappear from the shop.
+  - The ERP stays the master: after an upload the next ERP export
+    (within 60 s) brings the ERP's full list back.
+  - Back to normal: click "API (live)".

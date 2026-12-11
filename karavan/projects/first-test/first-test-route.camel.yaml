@@ -1,0 +1,23 @@
+- route:
+    id: first-test-route
+    nodePrefixId: route-b66
+    from:
+      id: hello-timer
+      description: Trigger a Message every 5s
+      uri: timer
+      parameters:
+        timerName: Hello Timer
+        period: "5000"
+      steps:
+        - setBody:
+            id: hello-setBody
+            description: Add Hello Message
+            expression:
+              simple:
+                id: simple-afeb
+                expression: |
+                  Hello from Karavan at ${date:now:yyyy-MM-dd HH:mm:ss}
+        - log:
+            id: hello-log
+            description: Log Message Body
+            message: "First Test says: ${body}"

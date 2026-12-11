@@ -1,0 +1,35 @@
+- route:
+    id: erp-products-route
+    description: Call ERP Products service
+    from:
+      id: from-direct-erp-products
+      uri: direct
+      parameters:
+        name: erp-products-route
+      steps:
+        - removeHeaders:
+            id: remove-http-headers
+            pattern: CamelHttp*
+        - to:
+            id: call-erp-products
+            uri: http
+            parameters:
+              httpMethod: GET
+              authMethod: Basic
+              authUsername: "{{env:ERP_USER}}"
+              authPassword: "{{env:ERP_PASSWORD}}"
+              httpUri: host.docker.internal:4004/odata/v4/simple-erp/Products
+        - unmarshal:
+            id: unmarshal-odata-json
+            json:
+              id: json1d14
+        - setBody:
+            id: extract-value-array
+            expression:
+              simple:
+                id: simple1e31
+                expression: ${body[value]}
+        - marshal:
+            id: marshal-products-json
+            json:
+              id: json77dc

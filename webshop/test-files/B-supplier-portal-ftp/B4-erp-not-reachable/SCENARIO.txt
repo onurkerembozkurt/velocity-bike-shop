@@ -1,0 +1,25 @@
+SCENARIO B4 - The ERP is down: the supplier file waits
+======================================================
+Failed transfer on the supplier side: the file is not lost, it waits
+and is written automatically when the ERP is back.
+
+STEPS
+  1. Admin > SAP connectors > Local SAP > Edit >
+     URL http://localhost:4999 > Save          (= ERP is down)
+  2. Admin > Suppliers > "Write supplier data to" > Local
+  3. Portal: log in as celticparts, upload ok-celticparts.xlsx
+     -> "waiting" (orange): Local SAP: ERP not reachable
+        (ECONNREFUSED) - will be retried automatically
+  4. Admin > SAP connectors > Local SAP > Edit >
+     URL http://localhost:4004 > Save          (= ERP is back)
+  5. Wait up to 30 seconds -> the delivery turns "applied" by itself
+     ("Your deliveries" updates automatically)
+
+BACK TO NORMAL
+  6. Admin > Suppliers > "Write supplier data to" > Active connector
+
+WITH "Both"
+  If only one of the two ERPs is down, the file is written into the
+  reachable one at once and waits only for the other one; it is
+  completed automatically. ERP writes compare the values first, so a
+  retry never creates a product twice.

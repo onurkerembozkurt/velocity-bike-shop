@@ -1,0 +1,24 @@
+SCENARIO A3 - Missing fields and invalid values are rejected
+============================================================
+Lab 2 requirement 3: missing fields.
+
+WHERE
+  Admin > File transfer, "File transfer" switched on
+
+STEPS
+  Click "Upload file..." and choose each file below.
+
+EXPECTED
+  err-01-missing-price-column.csv
+     -> rejected: missing required column(s): price
+  err-02-invalid-values.xlsx
+     -> rejected, every problem with its line: price "abc",
+        empty name, stock -1, empty product ID
+  err-03-duplicate-product.csv
+     -> rejected: product ID DXTR1000 appears twice
+  err-04-header-only.csv
+     -> rejected: only the header, no products (an empty export
+        would otherwise remove every product from the shop)
+
+  One bad line is enough: the whole file is rejected and nothing
+  changes in the shop (all or nothing).

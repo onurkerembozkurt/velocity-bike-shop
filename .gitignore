@@ -1,0 +1,15 @@
+node_modules/
+.env
+*.db
+*.db-*
+*-key.json
+xsuaa-key.json
+client/dist/
+server/data/
+server/transfer/
+karavan/kit/kamelets/v4.24-do-not-use/
+karavan-log.txt
+.DS_Store
+push-to-github.cmd
+push-log.txt
+commit-message.txt

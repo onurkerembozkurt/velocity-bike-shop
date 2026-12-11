@@ -1,0 +1,40 @@
+SCENARIO A4 - Naming rules, storage location and frequency
+==========================================================
+Lab 2 requirement 2. Here the files do not come through the upload
+button but are put straight into the transfer folder - like a
+file transfer from another system.
+
+WHERE
+  Folder   webshop\server\transfer\inbox
+  Result   Admin > File transfer, "File transfer" switched on
+
+STEPS
+  1. Copy the four files below into server\transfer\inbox
+  2. Wait up to 10 seconds (the shop checks the inbox every 10 s)
+     or click "Import inbox now"
+  3. Look at the History
+
+EXPECTED
+  product-list.csv
+     -> rejected: the file name does not follow the convention
+        products_<source>_<YYYYMMDDTHHMMSSZ>.<csv|xlsx>
+  products_other-erp_20261104T090000Z.csv
+     -> rejected: the file comes from ERP "other-erp", not from
+        the active connector
+  products_upload_20200101T000000Z.csv
+     -> rejected: outdated file, newer data was already imported
+  products_upload_20991231T000000Z.csv
+     -> rejected: the time stamp lies in the future
+
+DUPLICATE TRANSFER
+  4. Copy any file from server\transfer\processed back into the
+     inbox
+     -> rejected: a file with this name was already imported
+        (duplicate transfer)
+
+NAMING RULE
+  products_<source>_<YYYYMMDDTHHMMSSZ>.csv  (or .xlsx)
+  source = id of the ERP connector (local, btp) or "upload",
+  time in UTC. Example: products_btp_20261104T094404Z.csv
+  The time gives the order: an older file never overwrites newer
+  data.

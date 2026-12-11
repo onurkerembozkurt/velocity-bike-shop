@@ -1,0 +1,4 @@
+Part Number	Item Name	Unit Price	Qty Available
+CITY1000	City Bike	769.00	14
+BOTL0100	Water Bottle	9.50	140
+SHOE0100	Cycling Shoes – Größe 42	89.90	18

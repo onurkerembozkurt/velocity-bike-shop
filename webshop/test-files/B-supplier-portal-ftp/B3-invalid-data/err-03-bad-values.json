@@ -1,0 +1,22 @@
+{
+  "items": [
+    {
+      "sku": "CITY1000",
+      "name": "City Bike",
+      "price": "seven hundred",
+      "stock": 15
+    },
+    {
+      "sku": "BOTL0100",
+      "name": "Water Bottle",
+      "price": 9.5,
+      "stock": -3
+    },
+    {
+      "sku": "SHOE0100",
+      "name": "Cycling Shoes",
+      "price": 89.9,
+      "stock": 5000
+    }
+  ]
+}

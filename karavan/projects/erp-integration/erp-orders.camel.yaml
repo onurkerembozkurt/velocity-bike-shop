@@ -1,0 +1,256 @@
+- route:
+    id: erp-orders-mq
+    description: Shop orders via RabbitMQ to ERP
+    from:
+      id: consume-shop-order
+      uri: kamelet:spring-rabbitmq-source
+      parameters:
+        host: rabbitmq
+        port: 5672
+        username: "{{env:MQ_USER}}"
+        password: "{{env:MQ_PASSWORD}}"
+        exchangeName: default
+        queues: shop-orders-request
+      steps:
+        - log:
+            id: log-order-received
+            message: "Order message received: ${body}"
+        - setProperty:
+            id: keep-raw-order
+            name: rawOrder
+            expression:
+              simple:
+                expression: "${bodyAs(String)}"
+        - unmarshal:
+            id: parse-order-json
+            json: {}
+        - setProperty:
+            id: keep-order
+            name: order
+            expression:
+              simple:
+                expression: "${body}"
+        - setProperty:
+            id: keep-correlation-id
+            name: correlationId
+            expression:
+              simple:
+                expression: "${body[correlationId]}"
+        - doTry:
+            id: try-create-erp-order
+            steps:
+              - removeHeaders:
+                  id: clear-headers-before-customer-lookup
+                  pattern: "*"
+              - setHeader:
+                  id: customer-lookup-method
+                  name: CamelHttpMethod
+                  expression:
+                    constant:
+                      expression: GET
+              - setHeader:
+                  id: customer-lookup-query
+                  name: CamelHttpQuery
+                  expression:
+                    simple:
+                      expression: "$filter=email eq '${exchangeProperty.order[customer][email]}'&$top=1"
+              - to:
+                  id: find-erp-customer
+                  uri: http://host.docker.internal:4004/odata/v4/simple-erp/Customers
+                  parameters:
+                    authMethod: Basic
+                    authUsername: "{{env:ERP_USER}}"
+                    authPassword: "{{env:ERP_PASSWORD}}"
+              - unmarshal:
+                  id: parse-customer-lookup
+                  json: {}
+              - choice:
+                  id: customer-exists
+                  when:
+                    - id: customer-not-found
+                      expression:
+                        simple:
+                          expression: "${body[value].isEmpty()} == true"
+                      steps:
+                        - removeHeaders:
+                            id: clear-headers-before-customer-create
+                            pattern: "*"
+                        - setHeader:
+                            id: customer-create-method
+                            name: CamelHttpMethod
+                            expression:
+                              constant:
+                                expression: POST
+                        - setHeader:
+                            id: customer-create-content-type
+                            name: Content-Type
+                            expression:
+                              constant:
+                                expression: application/json
+                        - setBody:
+                            id: build-erp-customer
+                            expression:
+                              groovy:
+                                expression: "def c = exchange.getProperty('order').customer; groovy.json.JsonOutput.toJson([name: c.name, email: c.email, street: c.street, houseNumber: c.houseNumber, city: c.city, postalCode: c.postalCode, country_code: c.countryCode ?: 'DE'])"
+                        - to:
+                            id: create-erp-customer
+                            uri: http://host.docker.internal:4004/odata/v4/simple-erp/Customers
+                            parameters:
+                              authMethod: Basic
+                              authUsername: "{{env:ERP_USER}}"
+                              authPassword: "{{env:ERP_PASSWORD}}"
+                        - unmarshal:
+                            id: parse-created-customer
+                            json: {}
+                        - setProperty:
+                            id: keep-new-customer-id
+                            name: customerId
+                            expression:
+                              simple:
+                                expression: "${body[ID]}"
+                  otherwise:
+                    id: customer-found
+                    steps:
+                      - setProperty:
+                          id: keep-existing-customer-id
+                          name: customerId
+                          expression:
+                            simple:
+                              expression: "${body[value][0][ID]}"
+              - removeHeaders:
+                  id: clear-headers-before-products
+                  pattern: "*"
+              - setHeader:
+                  id: products-method
+                  name: CamelHttpMethod
+                  expression:
+                    constant:
+                      expression: GET
+              - to:
+                  id: load-erp-products
+                  uri: http://host.docker.internal:4004/odata/v4/simple-erp/Products
+                  parameters:
+                    authMethod: Basic
+                    authUsername: "{{env:ERP_USER}}"
+                    authPassword: "{{env:ERP_PASSWORD}}"
+              - unmarshal:
+                  id: parse-products
+                  json: {}
+              - setProperty:
+                  id: keep-products
+                  name: products
+                  expression:
+                    simple:
+                      expression: "${body[value]}"
+              - setBody:
+                  id: translate-to-erp-order
+                  expression:
+                    groovy:
+                      expression: "def o = exchange.getProperty('order'); def prods = exchange.getProperty('products'); def items = o.items.collect { i -> def p = prods.find { it.productID == i.productId }; if (p == null) throw new IllegalArgumentException('Unknown product ' + i.productId); [product_ID: p.ID, quantity: i.quantity as int, itemAmount: (p.price as BigDecimal) * (i.quantity as int), currency_code: p.currency_code] }; groovy.json.JsonOutput.toJson([customer_ID: exchange.getProperty('customerId'), orderDate: new Date().format('yyyy-MM-dd'), orderAmount: items.sum { it.itemAmount }, currency_code: o.currency ?: 'EUR', items: items])"
+              - log:
+                  id: log-erp-order
+                  message: "Creating ERP order: ${body}"
+              - removeHeaders:
+                  id: clear-headers-before-order
+                  pattern: "*"
+              - setHeader:
+                  id: order-method
+                  name: CamelHttpMethod
+                  expression:
+                    constant:
+                      expression: POST
+              - setHeader:
+                  id: order-content-type
+                  name: Content-Type
+                  expression:
+                    constant:
+                      expression: application/json
+              - to:
+                  id: create-erp-order
+                  uri: http://host.docker.internal:4004/odata/v4/simple-erp/Orders
+                  parameters:
+                    authMethod: Basic
+                    authUsername: "{{env:ERP_USER}}"
+                    authPassword: "{{env:ERP_PASSWORD}}"
+              - unmarshal:
+                  id: parse-erp-order
+                  json: {}
+              - setBody:
+                  id: build-success-reply
+                  expression:
+                    groovy:
+                      expression: "groovy.json.JsonOutput.toJson([correlationId: exchange.getProperty('correlationId'), status: 'CREATED', erpOrderId: body.ID, erpOrderNumber: body.orderID])"
+            doCatch:
+              - id: erp-rejected-order
+                exception:
+                  - org.apache.camel.http.base.HttpOperationFailedException
+                steps:
+                  - log:
+                      id: log-erp-rejected
+                      loggingLevel: WARN
+                      message: "ERP rejected order ${exchangeProperty.correlationId}: ${exception.statusCode} ${exception.responseBody}"
+                  - setBody:
+                      id: build-rejected-reply
+                      expression:
+                        groovy:
+                          expression: "def e = exchange.getProperty('CamelExceptionCaught'); def msg = e.responseBody; try { msg = new groovy.json.JsonSlurper().parseText(e.responseBody).error.message } catch (ignored) { }; groovy.json.JsonOutput.toJson([correlationId: exchange.getProperty('correlationId'), status: 'REJECTED', httpStatus: e.statusCode, error: msg])"
+              - id: erp-unavailable
+                exception:
+                  - java.io.IOException
+                steps:
+                  - log:
+                      id: log-erp-unavailable
+                      loggingLevel: ERROR
+                      message: "ERP not reachable for order ${exchangeProperty.correlationId}: ${exception.message} - order moved to shop-orders-dlq"
+                  - setBody:
+                      id: restore-raw-order
+                      expression:
+                        simple:
+                          expression: "${exchangeProperty.rawOrder}"
+                  - removeHeaders:
+                      id: clear-headers-before-dlq
+                      pattern: "*"
+                  - to:
+                      id: send-to-dead-letter-queue
+                      uri: kamelet:spring-rabbitmq-sink
+                      parameters:
+                        host: rabbitmq
+                        port: 5672
+                        username: "{{env:MQ_USER}}"
+                        password: "{{env:MQ_PASSWORD}}"
+                        exchangeName: default
+                        routingKey: shop-orders-dlq
+                  - setBody:
+                      id: build-error-reply
+                      expression:
+                        groovy:
+                          expression: "groovy.json.JsonOutput.toJson([correlationId: exchange.getProperty('correlationId'), status: 'ERROR', error: 'ERP not reachable - order kept in shop-orders-dlq for retry'])"
+              - id: invalid-order
+                exception:
+                  - java.lang.Exception
+                steps:
+                  - log:
+                      id: log-invalid-order
+                      loggingLevel: ERROR
+                      message: "Order ${exchangeProperty.correlationId} could not be processed: ${exception.message}"
+                  - setBody:
+                      id: build-invalid-reply
+                      expression:
+                        groovy:
+                          expression: "groovy.json.JsonOutput.toJson([correlationId: exchange.getProperty('correlationId'), status: 'REJECTED', error: exchange.getProperty('CamelExceptionCaught').message])"
+        - removeHeaders:
+            id: clear-headers-before-reply
+            pattern: "*"
+        - log:
+            id: log-reply
+            message: "Reply to shop: ${body}"
+        - to:
+            id: send-order-reply
+            uri: kamelet:spring-rabbitmq-sink
+            parameters:
+              host: rabbitmq
+              port: 5672
+              username: "{{env:MQ_USER}}"
+              password: "{{env:MQ_PASSWORD}}"
+              exchangeName: default
+              routingKey: shop-orders-response
